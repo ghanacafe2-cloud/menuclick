@@ -16,7 +16,7 @@
     "marca": "Stanley",
     "categoria": "Herramientas Manuales",
     "precio": 14500,
-    "stock": 18,
+    "stock": 17,
     "tipo": "fijo",
     "descripcion": "Cinta métrica 8 metros de alta resistencia, recubrimiento Mylar",
     "imagen": "img/ferreteria/prod_7798001002.png"
@@ -203,7 +203,7 @@
     "marca": "Sica",
     "categoria": "Electricidad",
     "precio": 1950,
-    "stock": 120,
+    "stock": 119,
     "tipo": "fijo",
     "descripcion": "Cinta aislante de PVC resistente a temperatura y voltaje hasta 600V",
     "imagen": "img/ferreteria/prod_7798005001.png"
@@ -269,7 +269,7 @@
     "marca": "Philips",
     "categoria": "Iluminación",
     "precio": 2200,
-    "stock": 90,
+    "stock": 89,
     "tipo": "fijo",
     "descripcion": "Lámpara LED luz día 6500K gran luminosidad y vida útil 15000hs",
     "imagen": "img/ferreteria/prod_7798006002.png"
@@ -379,7 +379,7 @@
     "marca": "Loctite",
     "categoria": "Adhesivos",
     "precio": 2400,
-    "stock": 75,
+    "stock": 74,
     "tipo": "fijo",
     "descripcion": "Cianoacrilato pega en segundos metales, porcelana, plásticos y gomas",
     "imagen": "img/ferreteria/prod_7798009001.png"
