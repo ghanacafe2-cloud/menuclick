@@ -214,7 +214,7 @@
     "marca": "Sica",
     "categoria": "Electricidad",
     "precio": 26800,
-    "stock": 16,
+    "stock": 15,
     "tipo": "fijo",
     "descripcion": "Interruptor diferencial para protección contra descargas eléctricas",
     "imagen": "img/ferreteria/prod_7798005002.png"
@@ -247,7 +247,7 @@
     "marca": "Sica",
     "categoria": "Electricidad",
     "precio": 4200,
-    "stock": 50,
+    "stock": 49,
     "tipo": "fijo",
     "descripcion": "Bastidor + tecla + tomacorriente 10A + tapa blanca línea Silight",
     "imagen": "img/ferreteria/prod_7798005005.png"
