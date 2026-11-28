@@ -1,1 +1,44 @@
-[]
+[
+  {
+    "id": "v-1795908961622-wvg8w4c74",
+    "total": 21050,
+    "metodo": "efectivo",
+    "fecha": "28/11/2026, 08:36:01",
+    "productos": [
+      {
+        "id": "7798009001",
+        "nombre": "Adhesivo Instantáneo Super Bonder 3g",
+        "precio": 2400,
+        "cantidad": 1,
+        "subtotal": 2400,
+        "imagen": "img/ferreteria/prod_7798009001.png"
+      },
+      {
+        "id": "7798001002",
+        "nombre": "Cinta Métrica Max 8m",
+        "precio": 14500,
+        "cantidad": 1,
+        "subtotal": 14500,
+        "imagen": "img/ferreteria/prod_7798001002.png"
+      },
+      {
+        "id": "7798005001",
+        "nombre": "Cinta Aisladora Negra 20m Ignífuga",
+        "precio": 1950,
+        "cantidad": 1,
+        "subtotal": 1950,
+        "imagen": "img/ferreteria/prod_7798005001.png"
+      },
+      {
+        "id": "7798006002",
+        "nombre": "Lámpara LED Bulbo 9W Luz Fría E27",
+        "precio": 2200,
+        "cantidad": 1,
+        "subtotal": 2200,
+        "imagen": "img/ferreteria/prod_7798006002.png"
+      }
+    ],
+    "pagaCon": 25000,
+    "vuelto": 3950
+  }
+]
