@@ -583,9 +583,11 @@ function actualizarTodo() {
     // 6. Tabla de Ventas Detalle
     dibujarTablaVentasDetalle();
 
-    // 7. Tabla de la Carta Digital & Precios Unificados
+    // 7. Catálogo de Productos y Aumento Masivo
+    actualizarSelectoresAumentoMasivo();
     renderizarCategoriasAdmin();
     renderizarTablaCartaAdmin();
+    simularAumentoMasivo();
 }
 
 let ventasDetalleExpandidas = {}; // Objeto para controlar qué filas están expandidas
@@ -799,6 +801,191 @@ function guardarConfiguracionTicketAdmin() {
 // ==========================================================
 
 let categoriaActivaAdmin = 'TODAS';
+let marcaActivaAdmin = 'TODAS';
+
+// --- MÓDULO DE AUMENTO MASIVO POR MARCA Y CATEGORÍA ---
+function actualizarSelectoresAumentoMasivo() {
+    const selMarca = document.getElementById('masivo-marca');
+    const selCat = document.getElementById('masivo-categoria');
+    const selFiltroMarca = document.getElementById('filtro-marca-admin');
+    const datalistMarcas = document.getElementById('sug-marcas-admin');
+
+    const marcasUnicas = [...new Set(inventario.map(p => p.marca).filter(Boolean))].sort();
+    const catsUnicas = [...new Set(inventario.map(p => p.categoria).filter(Boolean))].sort();
+
+    if (selMarca) {
+        const valActual = selMarca.value;
+        selMarca.innerHTML = '<option value="TODAS">-- Todas las Marcas --</option>' + 
+            marcasUnicas.map(m => `<option value="${m}">${m}</option>`).join('');
+        if (marcasUnicas.includes(valActual)) selMarca.value = valActual;
+    }
+
+    if (selCat) {
+        const valActual = selCat.value;
+        selCat.innerHTML = '<option value="TODAS">-- Todas las Categorías --</option>' + 
+            catsUnicas.map(c => `<option value="${c}">${c}</option>`).join('');
+        if (catsUnicas.includes(valActual)) selCat.value = valActual;
+    }
+
+    if (selFiltroMarca) {
+        const valActual = selFiltroMarca.value;
+        selFiltroMarca.innerHTML = '<option value="TODAS">🏷️ Todas las Marcas</option>' + 
+            marcasUnicas.map(m => `<option value="${m}">${m}</option>`).join('');
+        if (marcasUnicas.includes(valActual)) selFiltroMarca.value = valActual;
+    }
+
+    if (datalistMarcas) {
+        datalistMarcas.innerHTML = marcasUnicas.map(m => `<option value="${m}">`).join('');
+    }
+}
+
+function cambiarFiltroMarcaAdmin(marca) {
+    marcaActivaAdmin = marca;
+    renderizarTablaCartaAdmin();
+}
+
+function calcularPrecioAumento(precioOriginal, porcentaje, tipoRedondeo) {
+    const factor = 1 + (porcentaje / 100);
+    let nuevo = precioOriginal * factor;
+    if (tipoRedondeo === '10') {
+        nuevo = Math.round(nuevo / 10) * 10;
+    } else if (tipoRedondeo === '50') {
+        nuevo = Math.round(nuevo / 50) * 50;
+    } else if (tipoRedondeo === '100') {
+        nuevo = Math.round(nuevo / 100) * 100;
+    } else if (tipoRedondeo === 'entero') {
+        nuevo = Math.round(nuevo);
+    } else {
+        nuevo = parseFloat(nuevo.toFixed(2));
+    }
+    return Math.max(0, nuevo);
+}
+
+function simularAumentoMasivo() {
+    const selMarca = document.getElementById('masivo-marca');
+    const selCat = document.getElementById('masivo-categoria');
+    const inputPct = document.getElementById('masivo-porcentaje');
+    const selRed = document.getElementById('masivo-redondeo');
+    const tbody = document.getElementById('tbody-simulacion-masiva');
+    const resumenEl = document.getElementById('masivo-resumen-impacto');
+
+    if (!selMarca || !inputPct || !tbody) return;
+
+    const marcaSeleccionada = selMarca.value;
+    const catSeleccionada = selCat ? selCat.value : 'TODAS';
+    const porcentaje = parseFloat(inputPct.value) || 0;
+    const redondeo = selRed ? selRed.value : '10';
+
+    const coincidentes = inventario.filter(p => {
+        const matchMarca = marcaSeleccionada === 'TODAS' || (p.marca || '') === marcaSeleccionada;
+        const matchCat = catSeleccionada === 'TODAS' || (p.categoria || '') === catSeleccionada;
+        return matchMarca && matchCat;
+    });
+
+    if (resumenEl) {
+        const signo = porcentaje >= 0 ? '+' : '';
+        const textoMarca = marcaSeleccionada === 'TODAS' ? 'Todas las marcas' : `Marca "${marcaSeleccionada}"`;
+        const textoCat = catSeleccionada === 'TODAS' ? '' : ` en categoría "${catSeleccionada}"`;
+        resumenEl.innerHTML = `Impacto: <strong>${coincidentes.length} productos</strong> seleccionados (${textoMarca}${textoCat}) con un ajuste de <span style="color: ${porcentaje >= 0 ? 'var(--success)' : 'var(--danger)'}; font-weight: bold;">${signo}${porcentaje}%</span>.`;
+    }
+
+    if (coincidentes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-secondary); font-style: italic; padding: 20px;">No se encontraron productos que coincidan con la marca o categoría seleccionada.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = coincidentes.slice(0, 50).map(p => {
+        const precioActual = parseFloat(p.precio) || 0;
+        const nuevoPrecio = calcularPrecioAumento(precioActual, porcentaje, redondeo);
+        const dif = nuevoPrecio - precioActual;
+        const difSigno = dif >= 0 ? `+$${dif.toLocaleString('es-AR', { minimumFractionDigits: 2 })}` : `-$${Math.abs(dif).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
+        const difColor = dif >= 0 ? 'var(--success)' : 'var(--danger)';
+
+        return `
+            <tr>
+                <td><span class="badge badge-debito">${p.id}</span></td>
+                <td><strong>${p.nombre}</strong></td>
+                <td><span style="color: var(--accent-primary); font-weight: 600;">${p.marca || '-'}</span></td>
+                <td style="color: var(--text-secondary);">${p.categoria || 'General'}</td>
+                <td style="text-align: right; font-family: monospace;">$${precioActual.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</td>
+                <td style="text-align: right; font-weight: 700; color: var(--success); font-family: monospace;">$${nuevoPrecio.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</td>
+                <td style="text-align: right; font-weight: 600; color: ${difColor}; font-family: monospace;">${difSigno}</td>
+            </tr>
+        `;
+    }).join('');
+
+    if (coincidentes.length > 50) {
+        tbody.innerHTML += `<tr><td colspan="7" style="text-align: center; color: var(--warning); font-size: 0.85rem; padding: 10px;">... y ${coincidentes.length - 50} productos más que también se actualizarán.</td></tr>`;
+    }
+}
+
+async function aplicarAumentoMasivo() {
+    const selMarca = document.getElementById('masivo-marca');
+    const selCat = document.getElementById('masivo-categoria');
+    const inputPct = document.getElementById('masivo-porcentaje');
+    const selRed = document.getElementById('masivo-redondeo');
+    const btn = document.getElementById('btn-aplicar-aumento-masivo');
+
+    const marcaSeleccionada = selMarca.value;
+    const catSeleccionada = selCat ? selCat.value : 'TODAS';
+    const porcentaje = parseFloat(inputPct.value);
+    const redondeo = selRed ? selRed.value : '10';
+
+    if (isNaN(porcentaje) || porcentaje === 0) {
+        alert("⚠️ Ingrese un porcentaje de ajuste válido distinto de 0 (ej: 3 para +3% o -5 para 5% de descuento).");
+        return;
+    }
+
+    const coincidentes = inventario.filter(p => {
+        const matchMarca = marcaSeleccionada === 'TODAS' || (p.marca || '') === marcaSeleccionada;
+        const matchCat = catSeleccionada === 'TODAS' || (p.categoria || '') === catSeleccionada;
+        return matchMarca && matchCat;
+    });
+
+    if (coincidentes.length === 0) {
+        alert("⚠️ No hay productos que coincidan con la marca y categoría seleccionadas.");
+        return;
+    }
+
+    const signo = porcentaje >= 0 ? '+' : '';
+    const textoFiltro = marcaSeleccionada === 'TODAS' 
+        ? `TODOS los productos de la ferretería (${coincidentes.length} artículos)` 
+        : `todos los productos de la marca "${marcaSeleccionada}" (${coincidentes.length} artículos)`;
+
+    const confirmacion = confirm(`¿Confirmar ajuste masivo de precios?\n\n• Destino: ${textoFiltro}\n• Modificación: ${signo}${porcentaje}%\n• Criterio de redondeo: ${redondeo}\n\nLos precios se actualizarán en la base de datos y en la caja registradora inmediatamente.`);
+
+    if (!confirmacion) return;
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = "⏳ Aplicando aumento...";
+    }
+
+    let modificados = 0;
+    inventario.forEach(p => {
+        const matchMarca = marcaSeleccionada === 'TODAS' || (p.marca || '') === marcaSeleccionada;
+        const matchCat = catSeleccionada === 'TODAS' || (p.categoria || '') === catSeleccionada;
+        if (matchMarca && matchCat) {
+            const precioActual = parseFloat(p.precio) || 0;
+            p.precio = calcularPrecioAumento(precioActual, porcentaje, redondeo);
+            modificados++;
+        }
+    });
+
+    try {
+        await apiPost('/api/inventario', inventario, 'inventario');
+        beepSuccess();
+        showToast(`✅ ¡Aumento del ${signo}${porcentaje}% aplicado con éxito a ${modificados} productos!`, 'ok', 4000);
+        actualizarTodo();
+    } catch (err) {
+        alert("❌ Error al guardar el aumento masivo: " + err);
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = "🚀 APLICAR AUMENTO AHORA";
+        }
+    }
+}
 
 function showToast(msg, variant = 'ok', timeout = 3500) {
     let div = document.getElementById('toast-admin');
@@ -842,21 +1029,23 @@ function renderizarTablaCartaAdmin() {
 
     let filtrados = inventario.filter(p => {
         const coincideCat = categoriaActivaAdmin === 'TODAS' || p.categoria === categoriaActivaAdmin;
+        const coincideMarca = marcaActivaAdmin === 'TODAS' || (p.marca || '') === marcaActivaAdmin;
         const coincideTexto = !query ||
             (p.nombre && p.nombre.toLowerCase().includes(query)) ||
             (p.id && p.id.toLowerCase().includes(query)) ||
+            (p.marca && p.marca.toLowerCase().includes(query)) ||
             (p.categoria && p.categoria.toLowerCase().includes(query)) ||
             (p.descripcion && p.descripcion.toLowerCase().includes(query));
-        return coincideCat && coincideTexto;
+        return coincideCat && coincideMarca && coincideTexto;
     });
 
     const contadorEl = document.getElementById('contador-platos-carta');
     if (contadorEl) {
-        contadorEl.innerText = `${filtrados.length} platos/productos en lista (Total: ${inventario.length})`;
+        contadorEl.innerText = `${filtrados.length} productos en lista (Total: ${inventario.length})`;
     }
 
     if (filtrados.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 36px 12px; font-style: italic;">No se encontraron platos ni productos con el filtro aplicado.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-secondary); padding: 36px 12px; font-style: italic;">No se encontraron productos con los filtros aplicados.</td></tr>`;
         return;
     }
 
@@ -868,7 +1057,7 @@ function renderizarTablaCartaAdmin() {
         const fotoSrc = p.imagen || '';
         const imgHtml = fotoSrc 
             ? `<img src="${fotoSrc}" class="foto-mini-carta" alt="${p.nombre}" onerror="this.onerror=null; this.src='img/Captura de pantalla 2025-10-30 213537.png';">`
-            : `<div class="foto-placeholder-mini">🍽️</div>`;
+            : `<div class="foto-placeholder-mini">📦</div>`;
 
         const tr = document.createElement('tr');
         tr.dataset.rowId = p.id;
@@ -876,7 +1065,7 @@ function renderizarTablaCartaAdmin() {
             <td style="text-align: center; width: 70px;">
                 <div style="position: relative; display: inline-block;">
                     ${imgHtml}
-                    <label class="btn-cambiar-foto" title="Cambiar foto del plato">
+                    <label class="btn-cambiar-foto" title="Cambiar foto del producto">
                         📷
                         <input type="file" accept="image/*" style="display: none;" onchange="cambiarFotoPlatoFila(this, '${p.id}')">
                     </label>
@@ -886,22 +1075,25 @@ function renderizarTablaCartaAdmin() {
                 <span class="badge badge-debito" style="font-family: monospace; font-size: 0.8rem;">${p.id}</span>
             </td>
             <td>
-                <input type="text" class="input-tabla-admin input-nombre-plato" value="${p.nombre || ''}" onchange="actualizarDatoPlato('${p.id}', 'nombre', this.value)" placeholder="Nombre del plato" style="font-weight: 600; width: 100%;">
+                <input type="text" class="input-tabla-admin input-nombre-plato" value="${p.nombre || ''}" onchange="actualizarDatoPlato('${p.id}', 'nombre', this.value)" placeholder="Nombre del producto" style="font-weight: 600; width: 100%;">
+            </td>
+            <td style="width: 140px;">
+                <input type="text" class="input-tabla-admin" value="${p.marca || ''}" onchange="actualizarDatoPlato('${p.id}', 'marca', this.value)" placeholder="Marca (ej: Stanley)" list="sug-marcas-admin" style="font-weight: 600; color: var(--accent-primary);">
+            </td>
+            <td style="width: 140px;">
+                <input type="text" class="input-tabla-admin" value="${p.categoria || ''}" onchange="actualizarDatoPlato('${p.id}', 'categoria', this.value)" placeholder="Categoría" list="sug-categorias">
+            </td>
+            <td style="width: 80px; text-align: center;">
+                <input type="number" class="input-tabla-admin" value="${p.stock !== undefined ? p.stock : 10}" onchange="actualizarDatoPlato('${p.id}', 'stock', this.value)" style="width: 70px; text-align: center; font-weight: 600;">
             </td>
             <td style="width: 160px;">
-                <input type="text" class="input-tabla-admin" value="${p.categoria || ''}" onchange="actualizarDatoPlato('${p.id}', 'categoria', this.value)" placeholder="Categoría (ej: Porción 🍽️)">
-            </td>
-            <td>
-                <input type="text" class="input-tabla-admin" value="${p.descripcion || ''}" onchange="actualizarDatoPlato('${p.id}', 'descripcion', this.value)" placeholder="Descripción / ingredientes" style="font-size: 0.85rem; color: var(--text-secondary); width: 100%;">
-            </td>
-            <td style="width: 170px;">
                 <div class="precio-input-wrapper">
                     <span class="precio-signo">$</span>
                     <input type="number" step="any" min="0" class="precio-input-admin" data-id="${p.id}" value="${precioNum}" oninput="actualizarPrecioEnMemoria('${p.id}', this.value)" placeholder="0">
                 </div>
             </td>
-            <td style="width: 90px; text-align: center;">
-                <button class="btn btn-danger btn-icon-only" onclick="eliminarPlatoCarta('${p.id}')" title="Eliminar plato de la carta y de la caja">🗑️</button>
+            <td style="width: 80px; text-align: center;">
+                <button class="btn btn-danger btn-icon-only" onclick="eliminarPlatoCarta('${p.id}')" title="Eliminar producto de la base de datos">🗑️</button>
             </td>
         `;
         tbody.appendChild(tr);
@@ -921,7 +1113,11 @@ function actualizarPrecioEnMemoria(id, nuevoPrecioStr) {
 function actualizarDatoPlato(id, campo, valor) {
     const idx = inventario.findIndex(p => p.id === id);
     if (idx !== -1) {
-        inventario[idx][campo] = valor.trim();
+        if (campo === 'stock') {
+            inventario[idx][campo] = parseInt(valor) || 0;
+        } else {
+            inventario[idx][campo] = typeof valor === 'string' ? valor.trim() : valor;
+        }
     }
 }
 
@@ -1023,18 +1219,81 @@ async function cambiarFotoPlatoFila(fileInput, prodId) {
     reader.readAsDataURL(file);
 }
 
+let html5QrCodeAdminNuevo = null;
+let camaraAdminActiva = false;
+
+async function toggleCamaraAdminNuevo() {
+    const contenedor = document.getElementById('admin-camara-container');
+    const readerDiv = document.getElementById('reader-admin-nuevo');
+    if (!contenedor || !readerDiv) return;
+
+    if (camaraAdminActiva && html5QrCodeAdminNuevo) {
+        try {
+            await html5QrCodeAdminNuevo.stop();
+        } catch (e) {
+            console.warn(e);
+        }
+        camaraAdminActiva = false;
+        contenedor.style.display = 'none';
+        return;
+    }
+
+    if (typeof Html5Qrcode === 'undefined') {
+        alert("⚠️ No se pudo cargar la librería de escáner. Verifique su conexión.");
+        return;
+    }
+
+    contenedor.style.display = 'block';
+
+    if (!html5QrCodeAdminNuevo) {
+        html5QrCodeAdminNuevo = new Html5Qrcode("reader-admin-nuevo");
+    }
+
+    const config = {
+        fps: 15,
+        qrbox: { width: 260, height: 140 },
+        aspectRatio: 1.333334
+    };
+
+    try {
+        await html5QrCodeAdminNuevo.start(
+            { facingMode: "environment" },
+            config,
+            (decodedText) => {
+                const codInput = document.getElementById('nuevo-plato-codigo');
+                if (codInput) {
+                    codInput.value = decodedText.trim().toUpperCase();
+                }
+                beepSuccess();
+                showToast(`📷 Código escaneado: ${decodedText}`, 'ok', 3000);
+                toggleCamaraAdminNuevo();
+                document.getElementById('nuevo-plato-nombre')?.focus();
+            },
+            (error) => {}
+        );
+        camaraAdminActiva = true;
+    } catch (err) {
+        alert("⚠️ No se pudo acceder a la cámara: " + err);
+        contenedor.style.display = 'none';
+        camaraAdminActiva = false;
+    }
+}
+
 function abrirModalNuevoPlato() {
     const f = document.getElementById('form-nuevo-plato');
     if (!f) return;
     f.style.display = 'block';
     f.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    document.getElementById('nuevo-plato-nombre').focus();
+    document.getElementById('nuevo-plato-codigo')?.focus();
 }
 
 function cerrarModalNuevoPlato() {
     const f = document.getElementById('form-nuevo-plato');
     if (f) f.style.display = 'none';
+    if (camaraAdminActiva) toggleCamaraAdminNuevo();
+    if (document.getElementById('nuevo-plato-codigo')) document.getElementById('nuevo-plato-codigo').value = '';
     document.getElementById('nuevo-plato-nombre').value = '';
+    if (document.getElementById('nuevo-plato-marca')) document.getElementById('nuevo-plato-marca').value = '';
     document.getElementById('nuevo-plato-precio').value = '';
     document.getElementById('nuevo-plato-categoria').value = '';
     document.getElementById('nuevo-plato-desc').value = '';
@@ -1042,38 +1301,50 @@ function cerrarModalNuevoPlato() {
 }
 
 async function guardarNuevoPlato() {
+    const cod = (document.getElementById('nuevo-plato-codigo')?.value || '').trim().toUpperCase();
     const nom = document.getElementById('nuevo-plato-nombre').value.trim();
+    const marca = (document.getElementById('nuevo-plato-marca')?.value || '').trim();
     const pre = parseFloat(document.getElementById('nuevo-plato-precio').value) || 0;
-    const cat = document.getElementById('nuevo-plato-categoria').value.trim() || 'Varios 🍽️';
+    const cat = document.getElementById('nuevo-plato-categoria').value.trim() || 'General';
     const desc = document.getElementById('nuevo-plato-desc').value.trim();
     const img = document.getElementById('nuevo-plato-imagen').value.trim();
     const tipo = document.getElementById('nuevo-plato-tipo').value || 'fijo';
+    const stock = parseInt(document.getElementById('nuevo-plato-stock')?.value) || 10;
 
     if (!nom || pre <= 0) {
-        alert("⚠️ Por favor ingrese al menos el Nombre del plato y un Precio válido mayor a 0.");
+        alert("⚠️ Por favor ingrese al menos el Nombre del producto y un Precio válido mayor a 0.");
         return;
     }
 
-    // Generar nuevo ID secuencial prodXXXX
-    let max = 0;
-    inventario.forEach(p => {
-        const m = String(p.id).match(/(\d+)$/);
-        if (m) {
-            const num = parseInt(m[1], 10);
-            if (num > max) max = num;
+    let finalId = cod;
+    if (!finalId) {
+        let max = 0;
+        inventario.forEach(p => {
+            const m = String(p.id).match(/(\d+)$/);
+            if (m) {
+                const num = parseInt(m[1], 10);
+                if (num > max) max = num;
+            }
+        });
+        finalId = 'prod' + String(max + 1).padStart(4, '0');
+    } else {
+        const existe = inventario.find(p => p.id.toUpperCase() === finalId.toUpperCase());
+        if (existe) {
+            alert(`⚠️ Ya existe un producto con el código "${finalId}" (${existe.nombre}). Por favor use otro código.`);
+            return;
         }
-    });
-    const nuevoId = 'prod' + String(max + 1).padStart(4, '0');
+    }
 
     const nuevo = {
-        id: nuevoId,
+        id: finalId,
         nombre: nom,
+        marca: marca || 'Genérico',
         descripcion: desc,
         precio: pre,
         categoria: cat,
-        imagen: img || 'img/Captura de pantalla 2025-10-30 213537.png',
+        imagen: img || '',
         tipo: tipo,
-        stock: tipo === 'variable' ? 100 : 999
+        stock: stock
     };
 
     inventario.push(nuevo);
@@ -1082,8 +1353,41 @@ async function guardarNuevoPlato() {
     cerrarModalNuevoPlato();
     actualizarTodo();
     beepSuccess();
-    showToast(`✅ Plato "${nom}" agregado a la Carta y a la Caja (${nuevoId}).`, 'ok', 3500);
+    showToast(`✅ Producto "${nom}" agregado (${finalId}).`, 'ok', 3500);
 }
+
+// Pistolita en el panel Admin para cargar nuevo producto rápidamente
+let adminScannerBuffer = "";
+let adminScannerLastTime = 0;
+window.addEventListener('keydown', (e) => {
+    const f = document.getElementById('form-nuevo-plato');
+    if (!f || f.style.display === 'none') return;
+
+    const now = Date.now();
+    const diff = now - adminScannerLastTime;
+    adminScannerLastTime = now;
+
+    if (e.key === 'Enter') {
+        if (adminScannerBuffer.length >= 3) {
+            e.preventDefault();
+            const inputCod = document.getElementById('nuevo-plato-codigo');
+            if (inputCod) {
+                inputCod.value = adminScannerBuffer.trim().toUpperCase();
+                beepSuccess();
+                document.getElementById('nuevo-plato-nombre')?.focus();
+            }
+            adminScannerBuffer = "";
+            return;
+        }
+        adminScannerBuffer = "";
+        return;
+    }
+
+    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        if (diff > 80) adminScannerBuffer = e.key;
+        else adminScannerBuffer += e.key;
+    }
+});
 
 async function eliminarPlatoCarta(id) {
     const idx = inventario.findIndex(p => p.id === id);

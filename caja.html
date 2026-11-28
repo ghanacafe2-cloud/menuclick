@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title> POS Profesional</title>
+    <title>Punto de Venta - Ferretería</title>
     <!-- Google Fonts: Outfit for titles, Inter for body -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -986,15 +986,15 @@
     <div id="contenedor">
         <!-- SECCIÓN IZQUIERDA: CARGA DE PRODUCTOS -->
         <div id="ventas">
-            <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+            <div style="display: flex; gap: 12px; margin-bottom: 12px; align-items: stretch;">
                 <div style="display: flex; flex-direction: column; gap: 6px; width: 110px; flex-shrink: 0;"
-                    title="Cantidad de productos a agregar">
+                    title="Cantidad de unidades a cobrar">
                     <input type="number" id="cantidad-agregar" min="1" value="1"
-                        style="padding: 16px; font-size: 1.25rem; font-family: 'Inter', sans-serif; border: 2px solid var(--border-color); border-radius: 12px; background: var(--bg-primary); color: var(--text-primary); text-align: center; font-weight: 700; outline: none; box-sizing: border-box; transition: var(--transition);"
+                        style="padding: 16px; font-size: 1.3rem; font-family: 'Inter', sans-serif; border: 2px solid var(--border-color); border-radius: 12px; background: var(--bg-primary); color: var(--text-primary); text-align: center; font-weight: 700; outline: none; box-sizing: border-box; transition: var(--transition);"
                         onfocus="this.select()">
                 </div>
                 <div class="search-container" style="flex: 1; margin-bottom: 0;">
-                    <input type="text" id="codigo" placeholder="Escaneá código de barras o escribí nombre..." autofocus
+                    <input type="text" id="codigo" placeholder="⚡ Pistolita lista (o buscá por código, nombre o marca)..." autofocus
                         autocomplete="off">
                     <div class="search-icon">
                         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
@@ -1006,10 +1006,10 @@
                 </div>
             </div>
 
-            <!-- BOTÓN CARTA DIGITAL / CATÁLOGO -->
+            <!-- BOTÓN CATÁLOGO DE FERRETERÍA -->
             <button id="btn-ver-catalogo" onclick="abrirModalCatalogo()"
                 style="margin-bottom: 12px; background: var(--bg-tertiary); color: var(--warning); border: 1px solid var(--border-color); padding: 14px; font-size: 1.05rem; font-family: 'Outfit', sans-serif; font-weight: 600; border-radius: 12px; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; transition: var(--transition);">
-                📖 CARTA DIGITAL / CATÁLOGO DE PRODUCTOS
+                🛠️ CATÁLOGO DE PRODUCTOS / FERRETERÍA
             </button>
 
             <!-- BANNER VISUAL DE PRODUCTO FICHADO -->
@@ -1116,16 +1116,16 @@
         </div>
     </div>
 
-    <!-- MODAL DE CATÁLOGO / CARTA DIGITAL -->
+    <!-- MODAL DE CATÁLOGO / FERRETERÍA -->
     <div id="modal-catalogo" class="modal-overlay">
         <div class="modal-content">
             <div class="modal-header">
-                <h3>📖 Carta Digital / Catálogo de Productos</h3>
+                <h3>🛠️ Catálogo de Ferretería & Productos</h3>
                 <button class="modal-close" onclick="cerrarModalCatalogo()">×</button>
             </div>
             <div class="modal-body">
                 <div class="search-container" style="margin-bottom: 12px; position: relative; flex-shrink: 0;">
-                    <input type="text" id="filtro-catalogo" placeholder="Buscar por nombre o código en la carta..."
+                    <input type="text" id="filtro-catalogo" placeholder="Buscar por nombre, marca o código..."
                         oninput="filtrarCatalogo()"
                         style="width: 100%; box-sizing: border-box; padding: 12px 14px 12px 42px; font-size: 1rem; border: 2px solid var(--border-color); border-radius: 10px; background: var(--bg-primary); color: var(--text-primary); outline: none;">
                     <div class="search-icon"
@@ -1137,7 +1137,13 @@
                         </svg>
                     </div>
                 </div>
-                <div id="categorias-catalogo" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 12px; flex-shrink: 0;"></div>
+                <!-- FILTROS POR MARCA Y CATEGORÍA -->
+                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-shrink: 0; flex-wrap: wrap;">
+                    <select id="filtro-marca-catalogo" onchange="seleccionarMarcaCatalogo(this.value)" style="padding: 8px 12px; border-radius: 20px; background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); font-weight: 600; font-size: 0.85rem; max-width: 220px;">
+                        <option value="TODAS">🏷️ Todas las Marcas</option>
+                    </select>
+                    <div id="categorias-catalogo" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; flex: 1;"></div>
+                </div>
                 <div class="grid-catalogo" id="grid-catalogo-productos">
                     <!-- Se llena dinámicamente -->
                 </div>
@@ -1164,25 +1170,37 @@
         actualizarReloj();
 
         let categoriaActivaCatalogo = 'TODAS';
+        let marcaActivaCatalogo = 'TODAS';
 
         function renderizarCategoriasCatalogo() {
-            const cont = document.getElementById('categorias-catalogo');
-            if (!cont) return;
-            const cats = ['TODAS', ...new Set(productosDB.map(p => p.categoria).filter(Boolean))];
-            cont.innerHTML = cats.map(c => `
-                <button type="button" onclick="seleccionarCategoriaCatalogo('${c}')" style="
-                    padding: 6px 14px;
-                    border-radius: 20px;
-                    font-size: 0.85rem;
-                    font-weight: 600;
-                    white-space: nowrap;
-                    cursor: pointer;
-                    background: ${categoriaActivaCatalogo === c ? 'var(--accent-primary)' : 'var(--bg-tertiary)'};
-                    color: ${categoriaActivaCatalogo === c ? '#fff' : 'var(--text-secondary)'};
-                    border: 1px solid ${categoriaActivaCatalogo === c ? 'var(--accent-primary)' : 'var(--border-color)'};
-                    transition: var(--transition);
-                ">${c}</button>
-            `).join('');
+            const contCat = document.getElementById('categorias-catalogo');
+            const selMarca = document.getElementById('filtro-marca-catalogo');
+
+            if (contCat) {
+                const cats = ['TODAS', ...new Set(productosDB.map(p => p.categoria).filter(Boolean))];
+                contCat.innerHTML = cats.map(c => `
+                    <button type="button" onclick="seleccionarCategoriaCatalogo('${c}')" style="
+                        padding: 6px 14px;
+                        border-radius: 20px;
+                        font-size: 0.85rem;
+                        font-weight: 600;
+                        white-space: nowrap;
+                        cursor: pointer;
+                        background: ${categoriaActivaCatalogo === c ? 'var(--accent-primary)' : 'var(--bg-tertiary)'};
+                        color: ${categoriaActivaCatalogo === c ? '#fff' : 'var(--text-secondary)'};
+                        border: 1px solid ${categoriaActivaCatalogo === c ? 'var(--accent-primary)' : 'var(--border-color)'};
+                        transition: var(--transition);
+                    ">${c}</button>
+                `).join('');
+            }
+
+            if (selMarca) {
+                const marcas = [...new Set(productosDB.map(p => p.marca).filter(Boolean))].sort();
+                const cur = selMarca.value || 'TODAS';
+                selMarca.innerHTML = '<option value="TODAS">🏷️ Todas las Marcas</option>' + 
+                    marcas.map(m => `<option value="${m}">${m}</option>`).join('');
+                if (marcas.includes(cur)) selMarca.value = cur;
+            }
         }
 
         function seleccionarCategoriaCatalogo(cat) {
@@ -1191,11 +1209,17 @@
             renderizarCatalogo();
         }
 
+        function seleccionarMarcaCatalogo(marca) {
+            marcaActivaCatalogo = marca;
+            renderizarCatalogo();
+        }
+
         // Funciones del Catálogo Modal
         function abrirModalCatalogo() {
             document.getElementById('modal-catalogo').style.display = 'flex';
             document.getElementById('filtro-catalogo').value = '';
             categoriaActivaCatalogo = 'TODAS';
+            marcaActivaCatalogo = 'TODAS';
             renderizarCategoriasCatalogo();
             renderizarCatalogo();
             setTimeout(() => document.getElementById('filtro-catalogo').focus(), 50);
@@ -1214,35 +1238,41 @@
 
             const filtro = (document.getElementById('filtro-catalogo')?.value || '').trim().toUpperCase();
 
-            // Filtrar productos por búsqueda y por categoría
+            // Filtrar productos por búsqueda, categoría y marca
             let productosFiltrados = productosDB.filter(p => {
                 const coincideTexto = !filtro ||
                     (p.nombre && p.nombre.toUpperCase().includes(filtro)) ||
                     (p.id && p.id.toUpperCase().includes(filtro)) ||
+                    (p.marca && p.marca.toUpperCase().includes(filtro)) ||
                     (p.categoria && p.categoria.toUpperCase().includes(filtro));
                 const coincideCat = categoriaActivaCatalogo === 'TODAS' || p.categoria === categoriaActivaCatalogo;
-                return coincideTexto && coincideCat;
+                const coincideMarca = marcaActivaCatalogo === 'TODAS' || (p.marca || '') === marcaActivaCatalogo;
+                return coincideTexto && coincideCat && coincideMarca;
             });
 
             if (productosFiltrados.length === 0) {
-                grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--text-secondary); margin-top: 40px;">No se encontraron platos o productos con ese criterio.</div>`;
+                grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--text-secondary); margin-top: 40px;">No se encontraron productos con ese criterio.</div>`;
                 return;
             }
 
             // Ordenar alfabéticamente
-            productosFiltrados.sort((a, b) => a.nombre.localeCompare(b.nombre));
+            productosFiltrados.sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
 
             productosFiltrados.forEach(p => {
                 const esVariable = p.tipo === "variable";
-                const stockText = esVariable ? "Por Peso / Kilo" : `Stock: ${p.stock !== undefined ? p.stock : 999}`;
+                const stockText = esVariable ? "Por Peso / Frac." : `Stock: ${p.stock !== undefined ? p.stock : 999}`;
                 const isBajo = !esVariable && (p.stock !== undefined && p.stock <= 3);
                 const stockClass = isBajo ? 'stock-bajo' : '';
                 const precioNum = parseFloat(String(p.precio).replace(/[^\d.]/g, '')) || 0;
                 const precioText = esVariable ? "Por Kilo / Var." : `$${precioNum.toLocaleString('es-AR')}`;
 
                 const imgHtml = p.imagen
-                    ? `<img src="${p.imagen}" alt="${p.nombre}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'tarjeta-img-placeholder\\'>🍽️</div>'">`
-                    : `<div class="tarjeta-img-placeholder">🍽️</div>`;
+                    ? `<img src="${p.imagen}" alt="${p.nombre}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'tarjeta-img-placeholder\\'>🔧</div>'">`
+                    : `<div class="tarjeta-img-placeholder">🔧</div>`;
+
+                const marcaBadge = p.marca 
+                    ? `<span style="background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.4); font-weight: 700; font-size: 0.75rem; padding: 2px 7px; border-radius: 4px; display: inline-block; margin-bottom: 4px;">${p.marca}</span>` 
+                    : '';
 
                 grid.innerHTML += `
                 <div class="tarjeta-producto" onclick="seleccionarProductoCatalogo('${p.id}')">
@@ -1252,8 +1282,9 @@
                     </div>
                     <div class="tarjeta-producto-body">
                         <div class="tarjeta-producto-info">
+                            ${marcaBadge}
                             <strong>${p.nombre}</strong>
-                            <span>${p.categoria || ''} • Cód: ${p.id}</span>
+                            <span>${p.categoria || 'General'} • Cód: ${p.id}</span>
                         </div>
                         <div class="tarjeta-producto-meta">
                             <span class="tarjeta-producto-precio">${precioText}</span>

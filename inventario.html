@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inventario -</title>
+    <title>Inventario - Ferretería</title>
     <!-- Google Fonts: Outfit for titles, Inter for body -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -425,21 +425,34 @@
                 <div class="form-grid">
                     <div style="display: flex; flex-direction: column; gap: 6px;">
                         <label>Nombre del Producto</label>
-                        <input type="text" id="admin-nombre" placeholder="Nombre descriptivo">
+                        <input type="text" id="admin-nombre" placeholder="Ej: Martillo Galponero 16oz">
                     </div>
                     <div style="display: flex; flex-direction: column; gap: 6px;">
-                        <label>Stock Disponible</label>
-                        <input type="number" id="admin-stock" placeholder="Cantidad física">
+                        <label>Marca / Fabricante</label>
+                        <input type="text" id="admin-marca" placeholder="Ej: Stanley, Bosch, Sica" list="lista-marcas-inv">
+                        <datalist id="lista-marcas-inv"></datalist>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <label>Categoría</label>
+                        <input type="text" id="admin-categoria" placeholder="Ej: Herramientas, Electricidad" list="lista-cats-inv">
+                        <datalist id="lista-cats-inv"></datalist>
                     </div>
                     <div style="display: flex; flex-direction: column; gap: 6px;">
                         <label>Precio $</label>
                         <input type="number" id="admin-precio" placeholder="Precio de venta">
                     </div>
                     <div style="display: flex; flex-direction: column; gap: 6px;">
-                        <label>Tipo de Venta</label>
+                        <label>Stock Disponible</label>
+                        <input type="number" id="admin-stock" placeholder="Cantidad física">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <label>Unidad de Venta</label>
                         <select id="admin-tipo">
-                            <option value="fijo">Precio Fijo (Unitario)</option>
-                            <option value="variable">Precio Variable (Peso / Fiambrería)</option>
+                            <option value="fijo">Por Unidad</option>
+                            <option value="metro">Por Metro (Cables, Mangueras)</option>
+                            <option value="kilo">Por Kilo (Clavos, Tornillos a granel)</option>
+                            <option value="litro">Por Litro (Pinturas, Solventes)</option>
+                            <option value="variable">Precio Variable (Balanza / Fraccionado)</option>
                         </select>
                     </div>
                 </div>
@@ -487,16 +500,19 @@
                 <table id="tabla-productos">
                     <thead>
                         <tr>
+                            <th style="width: 60px; text-align: center;">Foto</th>
                             <th>Código</th>
                             <th>Producto</th>
+                            <th>Marca</th>
+                            <th>Categoría</th>
                             <th>Precio</th>
                             <th>Stock</th>
-                            <th style="width: 160px; text-align: center;">Acciones</th>
+                            <th style="width: 130px; text-align: center;">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td colspan="5"
+                            <td colspan="8"
                                 style="text-align: center; color: var(--text-secondary); font-style: italic;">Cargando
                                 inventario...</td>
                         </tr>

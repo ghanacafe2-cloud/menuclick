@@ -3,8 +3,8 @@
 // 1. Obtener y guardar configuración del ticket
 function obtenerDatosTicket() {
     return {
-        nombre: localStorage.getItem('pos_ticket_nombre') || 'KIOSCO EL CHOLO',
-        subtitulo: localStorage.getItem('pos_ticket_subtitulo') || 'Punto de Venta Profesional',
+        nombre: localStorage.getItem('pos_ticket_nombre') || 'FERRETERÍA',
+        subtitulo: localStorage.getItem('pos_ticket_subtitulo') || 'Herramientas & Materiales',
         direccion: localStorage.getItem('pos_ticket_direccion') || '',
         telefono: localStorage.getItem('pos_ticket_telefono') || '',
         mensaje: localStorage.getItem('pos_ticket_mensaje') || '¡Muchas gracias por su compra!\nVuelva pronto'
@@ -315,12 +315,12 @@ function imprimirTicketPrueba() {
         id: 'TEST-1050',
         fecha: new Date().toLocaleString('es-AR'),
         metodo: 'efectivo',
-        total: 4200,
-        pagaCon: 5000,
-        vuelto: 800,
+        total: 11700,
+        pagaCon: 15000,
+        vuelto: 3300,
         productos: [
-            { nombre: 'Gaseosa Cola 500ml', cantidad: 1, precio: 1800, subtotal: 1800 },
-            { nombre: 'Alfajor Triple Chocolate', cantidad: 2, precio: 1200, subtotal: 2400 }
+            { nombre: 'Cinta Métrica 5m Stanley', cantidad: 1, precio: 8900, subtotal: 8900 },
+            { nombre: 'Cinta Aisladora Sica 20m', cantidad: 2, precio: 1400, subtotal: 2800 }
         ]
     };
 

@@ -682,7 +682,8 @@
 
     <!-- BARRA DE ACCESOS RÁPIDOS POR SECCIÓN -->
     <div class="nav-links-bar">
-        <a href="#seccion-carta" class="nav-link-pill" style="color: var(--warning); font-weight: 700;">🍽️ Precios de la Carta</a>
+        <a href="#seccion-aumento-masivo" class="nav-link-pill" style="color: var(--warning); font-weight: 700;">📈 Aumento Masivo (%)</a>
+        <a href="#seccion-carta" class="nav-link-pill">🛠️ Catálogo & Precios</a>
         <a href="#seccion-caja" class="nav-link-pill">💵 Caja & Cierre</a>
         <a href="#seccion-ventas" class="nav-link-pill">📝 Ventas del Día</a>
         <a href="#seccion-gastos" class="nav-link-pill">💸 Salidas / Gastos</a>
@@ -692,15 +693,97 @@
         <a href="#seccion-github" class="nav-link-pill">☁️ GitHub Nube</a>
     </div>
 
-    <!-- SECCIÓN ESTRELLA: GESTIÓN DE PRECIOS Y PLATOS DE LA CARTA (SINCRONIZACIÓN AUTOMÁTICA) -->
+    <!-- SECCIÓN AUMENTO MASIVO DE PRECIOS POR MARCA Y CATEGORÍA -->
+    <div id="seccion-aumento-masivo" class="panel-card" style="border: 2px solid var(--warning); box-shadow: 0 0 25px rgba(245, 158, 11, 0.2); margin-bottom: 24px;">
+        <div style="border-bottom: 2px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
+            <h3 style="border-bottom: none; padding-bottom: 0; margin-top: 0; color: var(--warning); font-size: 1.45rem; display: flex; align-items: center; gap: 10px;">
+                📈 AUMENTO / AJUSTE MASIVO DE PRECIOS (%) POR MARCA
+            </h3>
+            <p style="margin: 6px 0 0 0; color: var(--text-secondary); font-size: 0.92rem; line-height: 1.4;">
+                Modificá de una sola vez los precios de <strong>todos los productos de una Marca</strong> (o Marca + Categoría). Podés aplicar aumentos (ej: <span style="color: var(--success); font-weight: bold;">+3%</span>) o descuentos (ej: <span style="color: var(--danger); font-weight: bold;">-5%</span>) con redondeo automático de ferretería.
+            </p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 16px; background: var(--bg-tertiary); padding: 16px; border-radius: 12px; border: 1px solid var(--border-color);">
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);">🏷️ 1. SELECCIONAR MARCA *</label>
+                <select id="masivo-marca" class="input-tabla-admin" onchange="simularAumentoMasivo()" style="font-weight: 600; font-size: 1rem; color: #fff;">
+                    <option value="TODAS">-- Todas las Marcas --</option>
+                </select>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);">📂 2. CATEGORÍA (OPCIONAL)</label>
+                <select id="masivo-categoria" class="input-tabla-admin" onchange="simularAumentoMasivo()" style="font-weight: 600; font-size: 1rem; color: #fff;">
+                    <option value="TODAS">-- Todas las Categorías --</option>
+                </select>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);">📊 3. PORCENTAJE % (+ O -)</label>
+                <div style="position: relative; display: flex; align-items: center;">
+                    <input type="number" id="masivo-porcentaje" step="0.5" value="3" oninput="simularAumentoMasivo()" style="font-size: 1.15rem; font-weight: 800; color: var(--warning); padding-right: 36px;" placeholder="Ej: 3">
+                    <span style="position: absolute; right: 12px; font-weight: 800; color: var(--warning); font-size: 1.1rem; pointer-events: none;">%</span>
+                </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);">🎯 4. CRITERIO DE REDONDEO</label>
+                <select id="masivo-redondeo" class="input-tabla-admin" onchange="simularAumentoMasivo()">
+                    <option value="10" selected>Múltiplos de $10 (ej: $1.250)</option>
+                    <option value="50">Múltiplos de $50 (ej: $1.250)</option>
+                    <option value="100">Múltiplos de $100 (ej: $1.300)</option>
+                    <option value="entero">Sin centavos (Al entero)</option>
+                    <option value="none">Sin redondeo (Decimal exacto)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- RESUMEN DE IMPACTO Y BOTONES -->
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+            <div id="masivo-resumen-impacto" style="font-size: 1rem; font-weight: 600; color: var(--text-primary);">
+                Seleccioná los criterios para ver la vista previa.
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button type="button" class="btn btn-secondary" onclick="simularAumentoMasivo()">
+                    🔄 Recalcular Vista Previa
+                </button>
+                <button type="button" id="btn-aplicar-aumento-masivo" class="btn btn-success" onclick="aplicarAumentoMasivo()" style="font-weight: 800; padding: 12px 24px; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4);">
+                    🚀 APLICAR AUMENTO AHORA
+                </button>
+            </div>
+        </div>
+
+        <!-- TABLA VISTA PREVIA -->
+        <div class="contenedor-tabla" style="max-height: 280px; overflow-y: auto; border: 1px solid var(--border-color);">
+            <table>
+                <thead style="position: sticky; top: 0; background: var(--bg-secondary); z-index: 2;">
+                    <tr>
+                        <th style="width: 110px;">Código</th>
+                        <th>Producto</th>
+                        <th>Marca</th>
+                        <th>Categoría</th>
+                        <th style="text-align: right;">Precio Actual</th>
+                        <th style="text-align: right; color: var(--success);">Nuevo Precio</th>
+                        <th style="text-align: right; color: var(--warning);">Diferencia ($)</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-simulacion-masiva">
+                    <tr><td colspan="7" style="text-align: center; color: var(--text-secondary); font-style: italic; padding: 20px;">Sin simulación activa.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SECCIÓN ESTRELLA: GESTIÓN DE PRODUCTOS Y PRECIOS -->
     <div id="seccion-carta" class="panel-card" style="border: 2px solid var(--accent-primary); box-shadow: 0 0 30px rgba(99, 102, 241, 0.15);">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; border-bottom: 2px solid var(--border-color); padding-bottom: 16px; margin-bottom: 16px;">
             <div>
                 <h3 style="border-bottom: none; padding-bottom: 0; margin-top: 0; color: #fff; font-size: 1.45rem;">
-                    🍽️ PRECIOS Y PLATOS DE LA CARTA (CARTA & CAJA SINCRONIZADAS)
+                    🛠️ CATÁLOGO DE PRODUCTOS Y PRECIOS
                 </h3>
                 <p style="margin: 6px 0 0 0; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.4;">
-                    Cambiá los precios directamente en la tabla y presioná <strong>"Guardar Todos los Precios"</strong>. Se actualizan <strong>al instante tanto en la Carta Online de WhatsApp como en la Caja registradora</strong>. Podés usar <kbd style="background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color);">Tab</kbd> o las flechas <kbd style="background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color);">↓</kbd> / <kbd style="background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color);">↑</kbd> para saltar de un precio al siguiente.
+                    Cambiá precios, marcas o stock directamente en la tabla y presioná <strong>"Guardar Todos los Precios"</strong>. Se actualizan <strong>al instante en la Caja registradora</strong>. Podés usar <kbd style="background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color);">Tab</kbd> o las flechas <kbd style="background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color);">↓</kbd> / <kbd style="background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color);">↑</kbd> para navegar rápidamente.
                 </p>
             </div>
             <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
@@ -708,60 +791,93 @@
                     💾 GUARDAR TODOS LOS PRECIOS
                 </button>
                 <button class="btn btn-primary" onclick="abrirModalNuevoPlato()" style="padding: 12px 18px; font-size: 0.95rem;">
-                    ➕ Nuevo Plato / Producto
+                    ➕ Nuevo Producto
                 </button>
             </div>
         </div>
 
-        <!-- FORMULARIO DESPLEGABLE PARA AGREGAR PLATO NUEVO -->
+        <!-- FORMULARIO DESPLEGABLE PARA AGREGAR PRODUCTO NUEVO -->
         <div id="form-nuevo-plato" style="display: none; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-bottom: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-                <h4 style="margin: 0; color: var(--warning); font-size: 1.15rem;">➕ Cargar Nuevo Plato a la Carta</h4>
+                <h4 style="margin: 0; color: var(--warning); font-size: 1.15rem;">➕ Cargar Nuevo Producto</h4>
                 <button onclick="cerrarModalNuevoPlato()" style="background: transparent; border: none; color: var(--text-secondary); font-size: 1.3rem; cursor: pointer;">✕</button>
             </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px;">
+
+            <!-- VISOR DE CÁMARA PARA ESCANEAR CÓDIGO EN ADMIN -->
+            <div id="admin-camara-container" style="display: none; margin-bottom: 14px; background: var(--bg-primary); border: 2px solid var(--accent-primary); border-radius: 12px; padding: 12px; text-align: center;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-weight: 700; color: var(--warning); font-size: 0.95rem;">📸 Escaneando código con la cámara...</span>
+                    <button type="button" onclick="toggleCamaraAdminNuevo()" style="background: rgba(239, 68, 68, 0.15); border: 1px solid var(--danger); color: var(--danger); padding: 4px 10px; border-radius: 6px; font-weight: bold; cursor: pointer;">✕ Cerrar</button>
+                </div>
+                <div id="reader-admin-nuevo" style="width: 100%; max-width: 360px; margin: 0 auto; border-radius: 8px; overflow: hidden;"></div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px;">
                 <div style="display: flex; flex-direction: column; gap: 6px;">
-                    <label style="font-size: 0.82rem; font-weight: 600;">Nombre del Plato *</label>
-                    <input type="text" id="nuevo-plato-nombre" class="input-tabla-admin" placeholder="Ej: Milanesa a la Napolitana">
+                    <label style="font-size: 0.82rem; font-weight: 600;">Código de Barras (Pistolita o Cámara)</label>
+                    <div style="display: flex; gap: 6px;">
+                        <input type="text" id="nuevo-plato-codigo" class="input-tabla-admin" placeholder="Escaneá con la pistolita (o vacío para auto)">
+                        <button type="button" class="btn btn-primary" onclick="toggleCamaraAdminNuevo()" title="Escanear con cámara del celular o PC" style="padding: 0 14px; flex-shrink: 0; font-size: 1rem; border-radius: 6px;">
+                            📷
+                        </button>
+                    </div>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <label style="font-size: 0.82rem; font-weight: 600;">Nombre del Producto *</label>
+                    <input type="text" id="nuevo-plato-nombre" class="input-tabla-admin" placeholder="Ej: Martillo Galponero 16oz">
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <label style="font-size: 0.82rem; font-weight: 600;">Marca / Fabricante *</label>
+                    <input type="text" id="nuevo-plato-marca" class="input-tabla-admin" placeholder="Ej: Stanley, Bosch, Sica" list="sug-marcas-admin">
+                    <datalist id="sug-marcas-admin"></datalist>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <label style="font-size: 0.82rem; font-weight: 600;">Categoría</label>
+                    <input type="text" id="nuevo-plato-categoria" class="input-tabla-admin" placeholder="Ej: Herramientas, Electricidad" list="sug-categorias">
+                    <datalist id="sug-categorias">
+                        <option value="Herramientas Manuales">
+                        <option value="Herramientas Eléctricas">
+                        <option value="Electricidad & Iluminación">
+                        <option value="Plomería & Sanitarios">
+                        <option value="Bulonería & Fijaciones">
+                        <option value="Pinturas & Adhesivos">
+                        <option value="Construcción">
+                        <option value="Jardinería">
+                        <option value="General">
+                    </datalist>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 6px;">
                     <label style="font-size: 0.82rem; font-weight: 600;">Precio de Venta ($) *</label>
-                    <input type="number" id="nuevo-plato-precio" class="input-tabla-admin" placeholder="Ej: 16000">
+                    <input type="number" id="nuevo-plato-precio" class="input-tabla-admin" placeholder="Ej: 14500">
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 6px;">
-                    <label style="font-size: 0.82rem; font-weight: 600;">Categoría de la Carta</label>
-                    <input type="text" id="nuevo-plato-categoria" class="input-tabla-admin" placeholder="Ej: Porción 🍽️, Postres 🍮, Por Kilo" list="sug-categorias">
-                    <datalist id="sug-categorias">
-                        <option value="Porción 🍽️">
-                        <option value="Plato del día 🍲">
-                        <option value="Sándwiches 🥪">
-                        <option value="Guarniciones 🥗">
-                        <option value="Por Kilo">
-                        <option value="Por Unidad">
-                        <option value="Postres 🍮">
-                    </datalist>
+                    <label style="font-size: 0.82rem; font-weight: 600;">Stock Inicial</label>
+                    <input type="number" id="nuevo-plato-stock" class="input-tabla-admin" placeholder="Ej: 20" value="10">
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 6px;">
                     <label style="font-size: 0.82rem; font-weight: 600;">Tipo de Venta</label>
                     <select id="nuevo-plato-tipo" class="input-tabla-admin">
-                        <option value="fijo">Precio Fijo (Porción / Unidad)</option>
-                        <option value="variable">Precio Variable (Por Kilo / Balanza)</option>
+                        <option value="fijo">Por Unidad</option>
+                        <option value="metro">Por Metro (Cables, Mangueras)</option>
+                        <option value="kilo">Por Kilo (Clavos, Tornillos a granel)</option>
+                        <option value="litro">Por Litro (Pinturas, Solventes)</option>
+                        <option value="variable">Precio Variable (Balanza / Fraccionado)</option>
                     </select>
                 </div>
             </div>
             <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 16px;">
                 <div style="display: flex; flex-direction: column; gap: 6px;">
-                    <label style="font-size: 0.82rem; font-weight: 600;">Descripción / Ingredientes (para la carta WhatsApp)</label>
-                    <input type="text" id="nuevo-plato-desc" class="input-tabla-admin" placeholder="Ej: Con papas fritas o ensalada mixta">
+                    <label style="font-size: 0.82rem; font-weight: 600;">Descripción / Especificaciones</label>
+                    <input type="text" id="nuevo-plato-desc" class="input-tabla-admin" placeholder="Ej: Mango de fibra de vidrio anti-vibración">
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 6px;">
                     <label style="font-size: 0.82rem; font-weight: 600;">Ruta Foto / Imagen (Opcional)</label>
-                    <input type="text" id="nuevo-plato-imagen" class="input-tabla-admin" placeholder="img/milanp.jpg">
+                    <input type="text" id="nuevo-plato-imagen" class="input-tabla-admin" placeholder="img/martillo.jpg">
                 </div>
             </div>
             <div style="display: flex; gap: 10px;">
                 <button class="btn btn-success" onclick="guardarNuevoPlato()" style="padding: 10px 20px;">
-                    💾 Guardar en Carta & Caja
+                    💾 Guardar en Catálogo & Caja
                 </button>
                 <button class="btn btn-secondary" onclick="cerrarModalNuevoPlato()" style="padding: 10px 16px;">
                     Cancelar
@@ -771,11 +887,14 @@
 
         <!-- BARRA DE BÚSQUEDA Y FILTROS -->
         <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; justify-content: space-between;">
-            <div style="display: flex; gap: 10px; flex: 1; min-width: 260px; max-width: 500px; position: relative;">
-                <input type="text" id="buscar-carta-admin" placeholder="🔍 Buscar plato por nombre, descripción o código..." oninput="renderizarTablaCartaAdmin()" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); outline: none;">
+            <div style="display: flex; gap: 10px; flex: 1; min-width: 260px; max-width: 650px; position: relative;">
+                <input type="text" id="buscar-carta-admin" placeholder="🔍 Buscar por nombre, marca, categoría o código..." oninput="renderizarTablaCartaAdmin()" style="flex: 2; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); outline: none;">
+                <select id="filtro-marca-admin" onchange="cambiarFiltroMarcaAdmin(this.value)" style="flex: 1; max-width: 220px; padding: 10px 12px; font-weight: 600; border-radius: 8px; background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);">
+                    <option value="TODAS">🏷️ Todas las Marcas</option>
+                </select>
             </div>
             <span id="contador-platos-carta" style="font-size: 0.88rem; color: var(--text-secondary); font-weight: 600;">
-                Cargando platos...
+                Cargando productos...
             </span>
         </div>
 
@@ -789,11 +908,12 @@
                     <tr>
                         <th style="width: 70px; text-align: center;">Foto</th>
                         <th style="width: 100px;">Código</th>
-                        <th>Nombre del Plato</th>
-                        <th style="width: 160px;">Categoría</th>
-                        <th>Descripción</th>
-                        <th style="width: 170px;">Precio $</th>
-                        <th style="width: 90px; text-align: center;">Acción</th>
+                        <th>Nombre del Producto</th>
+                        <th style="width: 140px;">Marca</th>
+                        <th style="width: 140px;">Categoría</th>
+                        <th style="width: 80px; text-align: center;">Stock</th>
+                        <th style="width: 160px;">Precio $</th>
+                        <th style="width: 80px; text-align: center;">Acción</th>
                     </tr>
                 </thead>
                 <tbody id="tbody-carta-admin">
@@ -1063,7 +1183,7 @@
                 </div>
                 <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
                     <label style="font-size: 0.75rem;">Nombre del Repositorio</label>
-                    <input type="text" id="gh-repo" oninput="guardarConfiguracionGitHub()" placeholder="Ej: menuclick">
+                    <input type="text" id="gh-repo" oninput="guardarConfiguracionGitHub()" placeholder="Ej: ferreteria">
                 </div>
             </div>
             <div style="display: flex; gap: 12px; align-items: flex-end; width: 100%;">

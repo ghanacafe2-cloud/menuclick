@@ -31,6 +31,19 @@ function colapsarFormulario() {
 // Las funciones de comunicación con GitHub y persistencia se han movido a api.js
 
 // --- RENDERIZADO Y FILTRADO ---
+function actualizarDatalistsSugerencias() {
+    const dlMarcas = document.getElementById('lista-marcas-inv');
+    const dlCats = document.getElementById('lista-cats-inv');
+    if (dlMarcas) {
+        const marcas = [...new Set(inventario.map(p => p.marca).filter(Boolean))].sort();
+        dlMarcas.innerHTML = marcas.map(m => `<option value="${m}">`).join('');
+    }
+    if (dlCats) {
+        const cats = [...new Set(inventario.map(p => p.categoria).filter(Boolean))].sort();
+        dlCats.innerHTML = cats.map(c => `<option value="${c}">`).join('');
+    }
+}
+
 function renderTablaProductos(lista) {
     const tbody = document.querySelector('#tabla-productos tbody');
     if (!tbody) return;
@@ -40,7 +53,7 @@ function renderTablaProductos(lista) {
     if (lista.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="6" style="text-align: center; color: var(--text-secondary); font-style: italic;">
+                <td colspan="8" style="text-align: center; color: var(--text-secondary); font-style: italic;">
                     No se encontraron productos en el inventario.
                 </td>
             </tr>
@@ -49,7 +62,7 @@ function renderTablaProductos(lista) {
     }
 
     // Ordenar alfabéticamente
-    lista.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    lista.sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
 
     lista.forEach((p) => {
         const isLowStock = p.stock !== undefined && p.stock <= 3 && p.tipo !== "variable";
@@ -63,11 +76,17 @@ function renderTablaProductos(lista) {
             ? `<img src="${p.imagen}" class="tabla-thumb" alt="${p.nombre}">` 
             : `<div class="tabla-thumb-placeholder">📦</div>`;
 
+        const marcaBadge = p.marca 
+            ? `<span style="background: rgba(99, 102, 241, 0.15); color: var(--accent-primary); border: 1px solid rgba(99, 102, 241, 0.3); padding: 3px 8px; border-radius: 6px; font-weight: 600; font-size: 0.82rem;">${p.marca}</span>`
+            : `<span style="color: var(--text-secondary); font-size: 0.8rem;">-</span>`;
+
         tr.innerHTML = `
             <td style="text-align: center; width: 60px;">${fotoHtml}</td>
             <td><strong>${p.id}</strong></td>
             <td>${p.nombre}</td>
-            <td>$${p.precio.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</td>
+            <td>${marcaBadge}</td>
+            <td style="color: var(--text-secondary); font-size: 0.9rem;">${p.categoria || 'General'}</td>
+            <td style="font-weight: 700; color: var(--success);">$${p.precio.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</td>
             <td>${stockDisplay}</td>
             <td style="text-align: center; display: flex; gap: 8px; justify-content: center;">
                 <button class="btn btn-edit btn-icon-only" onclick="editarProducto('${p.id}')" title="Editar producto">✏️</button>
@@ -87,8 +106,10 @@ function filtrarProductos() {
     }
 
     const filtrados = inventario.filter(p => 
-        p.nombre.toLowerCase().includes(query) ||
-        p.id.toLowerCase().includes(query)
+        (p.nombre && p.nombre.toLowerCase().includes(query)) ||
+        (p.id && p.id.toLowerCase().includes(query)) ||
+        (p.marca && p.marca.toLowerCase().includes(query)) ||
+        (p.categoria && p.categoria.toLowerCase().includes(query))
     );
 
     renderTablaProductos(filtrados);
@@ -98,12 +119,16 @@ function filtrarProductos() {
 async function guardarProducto() {
     const idInput = document.getElementById('admin-codigo');
     const nomInput = document.getElementById('admin-nombre');
+    const marcaInput = document.getElementById('admin-marca');
+    const catInput = document.getElementById('admin-categoria');
     const preInput = document.getElementById('admin-precio');
     const stkInput = document.getElementById('admin-stock');
     const tipInput = document.getElementById('admin-tipo');
 
     const id = idInput.value.trim().toUpperCase();
     const nom = nomInput.value.trim();
+    const marca = marcaInput ? marcaInput.value.trim() : '';
+    const categoria = catInput && catInput.value.trim() ? catInput.value.trim() : 'General';
     const pre = parseFloat(preInput.value);
     const stk = parseInt(stkInput.value) || 0;
     const tip = tipInput.value;
@@ -133,10 +158,11 @@ async function guardarProducto() {
     const producto = { 
         id, 
         nombre: nom, 
+        marca: marca || productoAnterior.marca || '',
+        categoria: categoria || productoAnterior.categoria || 'General',
         precio: pre, 
         tipo: tip, 
         stock: stk,
-        categoria: productoAnterior.categoria || 'Varios 🍽️',
         descripcion: productoAnterior.descripcion || '',
         imagen: fotoActualBase64 || productoAnterior.imagen || ''
     };
@@ -151,6 +177,7 @@ async function guardarProducto() {
     await apiPost('/api/inventario', inventario, 'inventario');
     
     cancelarEdicion();
+    actualizarDatalistsSugerencias();
     renderTablaProductos(inventario);
     filtrarProductos(); // Por si había algún filtro activo
     beepSuccess();
@@ -162,10 +189,12 @@ function editarProducto(codigo) {
 
     editandoCodigo = p.id;
     document.getElementById('admin-codigo').value = p.id;
-    document.getElementById('admin-nombre').value = p.nombre;
+    document.getElementById('admin-nombre').value = p.nombre || '';
+    if (document.getElementById('admin-marca')) document.getElementById('admin-marca').value = p.marca || '';
+    if (document.getElementById('admin-categoria')) document.getElementById('admin-categoria').value = p.categoria || '';
     document.getElementById('admin-precio').value = p.precio;
     document.getElementById('admin-stock').value = p.stock || 0;
-    document.getElementById('admin-tipo').value = p.tipo;
+    document.getElementById('admin-tipo').value = p.tipo || 'fijo';
 
     // Cargar foto si existe
     if (p.imagen) {
@@ -186,6 +215,8 @@ function cancelarEdicion() {
     editandoCodigo = null;
     document.getElementById('admin-codigo').value = '';
     document.getElementById('admin-nombre').value = '';
+    if (document.getElementById('admin-marca')) document.getElementById('admin-marca').value = '';
+    if (document.getElementById('admin-categoria')) document.getElementById('admin-categoria').value = '';
     document.getElementById('admin-precio').value = '';
     document.getElementById('admin-stock').value = '';
     document.getElementById('admin-tipo').value = 'fijo';
@@ -425,6 +456,7 @@ function beepSuccess() {
 // --- INICIALIZACIÓN ---
 async function inicializarInventario() {
     inventario = await apiGet('/api/inventario', 'inventario');
+    actualizarDatalistsSugerencias();
     renderTablaProductos(inventario);
 }
 

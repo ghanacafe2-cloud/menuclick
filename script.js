@@ -114,6 +114,61 @@ if (inputCodigo) {
     });
 }
 
+// --- CAPTURA GLOBAL PARA PISTOLITA LECTORA (Por si el foco no estaba en el buscador) ---
+let scannerBuffer = "";
+let scannerLastTime = 0;
+
+window.addEventListener('keydown', (e) => {
+    const activeEl = document.activeElement;
+    const isOtherInput = activeEl && (
+        activeEl.id === 'paga-con' || 
+        activeEl.id === 'cantidad-agregar' || 
+        activeEl.id === 'filtro-catalogo' ||
+        activeEl.tagName === 'TEXTAREA'
+    );
+    if (isOtherInput) return;
+
+    const now = Date.now();
+    const diff = now - scannerLastTime;
+    scannerLastTime = now;
+
+    if (e.key === 'Enter') {
+        if (scannerBuffer.length >= 3) {
+            e.preventDefault();
+            const barcode = scannerBuffer.trim().toUpperCase();
+            scannerBuffer = "";
+            if (inputCodigo) inputCodigo.value = '';
+            ocultarSugerencias();
+            procesarEscaneo(barcode);
+            return;
+        }
+        scannerBuffer = "";
+        return;
+    }
+
+    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        if (diff > 90) {
+            scannerBuffer = e.key;
+        } else {
+            scannerBuffer += e.key;
+        }
+
+        // Si no está enfocado el input, enfocarlo suavemente
+        if (activeEl !== inputCodigo && inputCodigo) {
+            inputCodigo.focus();
+        }
+    }
+});
+
+// Auto-refocus al hacer clic en cualquier parte vacía de la caja
+document.addEventListener('click', (e) => {
+    const tag = e.target.tagName.toLowerCase();
+    const isInteractive = tag === 'input' || tag === 'button' || tag === 'select' || tag === 'a' || e.target.closest('.modal-content');
+    if (!isInteractive && inputCodigo) {
+        inputCodigo.focus();
+    }
+});
+
 // 3. LÓGICA DE ESCANEO
 function procesarEscaneo(codigo) {
     const cantInput = document.getElementById('cantidad-agregar');
@@ -175,7 +230,8 @@ function mostrarBannerProductoFichado(producto, cantidad, precio) {
         imgBox.innerHTML = `<span style="font-size: 1.6rem;">🛍️</span>`;
     }
 
-    nomEl.innerText = producto.nombre;
+    const marcaPrefix = producto.marca ? `[${producto.marca}] ` : '';
+    nomEl.innerText = `${marcaPrefix}${producto.nombre}`;
     codEl.innerText = `Cód: ${producto.id}`;
     preEl.innerText = `$${precio.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
     cantEl.innerText = `x ${cantidad} un`;
@@ -364,10 +420,13 @@ function mostrarSugerencias(busqueda) {
         return;
     }
 
+    const b = busqueda.toLowerCase();
     const filtrados = productosDB.filter(p => 
-        p.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-        p.id.toLowerCase().includes(busqueda.toLowerCase())
-    ).slice(0, 5);
+        (p.nombre && p.nombre.toLowerCase().includes(b)) ||
+        (p.id && p.id.toLowerCase().includes(b)) ||
+        (p.marca && p.marca.toLowerCase().includes(b)) ||
+        (p.categoria && p.categoria.toLowerCase().includes(b))
+    ).slice(0, 8);
 
     if (filtrados.length === 0) {
         ocultarSugerencias();
@@ -377,11 +436,15 @@ function mostrarSugerencias(busqueda) {
     contenedor.innerHTML = filtrados.map(p => {
         const thumbHtml = p.imagen 
             ? `<img src="${p.imagen}" alt="${p.nombre}">` 
-            : `<span style="font-size: 1.1rem;">🛍️</span>`;
+            : `<span style="font-size: 1.1rem;">🔧</span>`;
+        const marcaHtml = p.marca ? `<span style="font-size: 0.75rem; color: var(--accent-primary); font-weight: 700; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); padding: 2px 6px; border-radius: 4px; margin-right: 6px;">${p.marca}</span>` : '';
         return `
             <div class="sugerencia-item" onclick="seleccionarSugerencia('${p.id}')">
                 <div class="sugerencia-thumb">${thumbHtml}</div>
-                <span class="sugerencia-name">${p.nombre}</span>
+                <div class="sugerencia-name" style="flex: 1;">
+                    <div style="font-weight: 600;">${marcaHtml}${p.nombre}</div>
+                    <small style="color: var(--text-secondary); font-size: 0.78rem;">Cód: ${p.id} • ${p.categoria || 'General'}</small>
+                </div>
                 <span class="sugerencia-price">$${p.precio.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</span>
             </div>
         `;
