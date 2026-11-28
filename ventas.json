@@ -40,5 +40,29 @@
     ],
     "pagaCon": 25000,
     "vuelto": 3950
+  },
+  {
+    "id": "v-1795909136062-s8ttwfhsj",
+    "total": 31000,
+    "metodo": "debito",
+    "fecha": "28/11/2026, 08:38:56",
+    "productos": [
+      {
+        "id": "7798005005",
+        "nombre": "Punto y Toma Silight Armado Completo",
+        "precio": 4200,
+        "cantidad": 1,
+        "subtotal": 4200,
+        "imagen": "img/ferreteria/prod_7798005005.png"
+      },
+      {
+        "id": "7798005002",
+        "nombre": "Disyuntor Diferencial Bipolar 2x25A 30mA",
+        "precio": 26800,
+        "cantidad": 1,
+        "subtotal": 26800,
+        "imagen": "img/ferreteria/prod_7798005002.png"
+      }
+    ]
   }
 ]
