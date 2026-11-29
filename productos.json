@@ -16,7 +16,7 @@
     "marca": "Stanley",
     "categoria": "Herramientas Manuales",
     "precio": 14500,
-    "stock": 17,
+    "stock": 18,
     "tipo": "fijo",
     "descripcion": "Cinta métrica 8 metros de alta resistencia, recubrimiento Mylar",
     "imagen": "img/ferreteria/prod_7798001002.png"
@@ -203,7 +203,7 @@
     "marca": "Sica",
     "categoria": "Electricidad",
     "precio": 1950,
-    "stock": 119,
+    "stock": 120,
     "tipo": "fijo",
     "descripcion": "Cinta aislante de PVC resistente a temperatura y voltaje hasta 600V",
     "imagen": "img/ferreteria/prod_7798005001.png"
@@ -214,7 +214,7 @@
     "marca": "Sica",
     "categoria": "Electricidad",
     "precio": 26800,
-    "stock": 15,
+    "stock": 16,
     "tipo": "fijo",
     "descripcion": "Interruptor diferencial para protección contra descargas eléctricas",
     "imagen": "img/ferreteria/prod_7798005002.png"
@@ -247,7 +247,7 @@
     "marca": "Sica",
     "categoria": "Electricidad",
     "precio": 4200,
-    "stock": 49,
+    "stock": 50,
     "tipo": "fijo",
     "descripcion": "Bastidor + tecla + tomacorriente 10A + tapa blanca línea Silight",
     "imagen": "img/ferreteria/prod_7798005005.png"
@@ -269,7 +269,7 @@
     "marca": "Philips",
     "categoria": "Iluminación",
     "precio": 2200,
-    "stock": 89,
+    "stock": 90,
     "tipo": "fijo",
     "descripcion": "Lámpara LED luz día 6500K gran luminosidad y vida útil 15000hs",
     "imagen": "img/ferreteria/prod_7798006002.png"
@@ -379,7 +379,7 @@
     "marca": "Loctite",
     "categoria": "Adhesivos",
     "precio": 2400,
-    "stock": 74,
+    "stock": 75,
     "tipo": "fijo",
     "descripcion": "Cianoacrilato pega en segundos metales, porcelana, plásticos y gomas",
     "imagen": "img/ferreteria/prod_7798009001.png"
