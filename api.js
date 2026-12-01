@@ -529,21 +529,27 @@ const CATALOGO_BASE_FERRETERIA = [
   }
 ];
 
-// Limpieza agresiva de caché obsoleto de kiosco (yogur, empanadas, aire)
-(function limpiarCacheAntiguo() {
+// Inicializar inventario base solo si no existe nada guardado o si todavía quedaron los IDs viejos de kiosco
+(function inicializarInventarioSeguro() {
     const rawInv = localStorage.getItem('inventario');
-    const version = localStorage.getItem('ferreteria_v5_catalogo');
-    const tieneKiosco = rawInv && (rawInv.includes('yogur') || rawInv.includes('aire') || rawInv.includes('Nestl'));
-    
-    if (tieneKiosco || version !== '5.0') {
-        console.log('🧹 Purgando productos antiguos del kiosco de la memoria local...');
-        localStorage.removeItem('inventario');
-        localStorage.removeItem('inventario_sincronizado');
-        localStorage.removeItem('productos_modificados_offline');
-        localStorage.removeItem('productos_eliminados_offline');
-        localStorage.removeItem('stock_deltas_offline');
+    if (!rawInv) {
         localStorage.setItem('inventario', JSON.stringify(CATALOGO_BASE_FERRETERIA));
-        localStorage.setItem('ferreteria_v5_catalogo', '5.0');
+        return;
+    }
+    try {
+        const parsed = JSON.parse(rawInv);
+        const idsViejosKiosco = new Set(['AIRE DE ACONSICIONADO', '7791661000333', '865192070210108']);
+        const esCatalogoViejoKiosco = Array.isArray(parsed) && parsed.length > 0 && parsed.length <= 15 &&
+            parsed.some(p => idsViejosKiosco.has(String(p.id || '').toUpperCase()));
+        if (esCatalogoViejoKiosco) {
+            console.log('🧹 Purgando catálogo antiguo del kiosco de la memoria local...');
+            localStorage.removeItem('productos_modificados_offline');
+            localStorage.removeItem('productos_eliminados_offline');
+            localStorage.removeItem('stock_deltas_offline');
+            localStorage.setItem('inventario', JSON.stringify(CATALOGO_BASE_FERRETERIA));
+        }
+    } catch (e) {
+        localStorage.setItem('inventario', JSON.stringify(CATALOGO_BASE_FERRETERIA));
     }
 })();
 
@@ -571,8 +577,9 @@ async function obtenerShaGitHub(filePath) {
     if (!token) return null;
     
     try {
-        const url = `https://api.github.com/repos/${username}/${repo}/contents/${filePath}`;
+        const url = `https://api.github.com/repos/${username}/${repo}/contents/${filePath}?t=${Date.now()}`;
         const response = await fetch(url, {
+            cache: 'no-store',
             headers: { Authorization: `token ${token}` }
         });
         if (response.ok) {
@@ -592,8 +599,9 @@ async function leerDesdeGitHub(filePath) {
     if (!token) return null;
 
     try {
-        const url = `https://api.github.com/repos/${username}/${repo}/contents/${filePath}`;
+        const url = `https://api.github.com/repos/${username}/${repo}/contents/${filePath}?t=${Date.now()}`;
         const response = await fetch(url, {
+            cache: 'no-store',
             headers: { Authorization: `token ${token}` }
         });
         
@@ -752,7 +760,7 @@ function registrarCambiosOffline(ruta, dataLocal, fallbackKey) {
                 modifOffline[p.id] = p;
             } else {
                 // Producto existente, verificar si cambiaron propiedades fijas
-                if (p.nombre !== original.nombre || p.precio !== original.precio || p.tipo !== original.tipo || p.imagen !== original.imagen) {
+                if (p.nombre !== original.nombre || p.precio !== original.precio || p.tipo !== original.tipo || p.imagen !== original.imagen || p.marca !== original.marca || p.categoria !== original.categoria) {
                     modifOffline[p.id] = p;
                 }
                 // Verificar cambio de stock
@@ -912,6 +920,9 @@ async function sincronizarDatosPendientes() {
                     if (prodModif.categoria !== undefined) {
                         mapaInventario[id].categoria = prodModif.categoria;
                     }
+                    if (prodModif.marca !== undefined) {
+                        mapaInventario[id].marca = prodModif.marca;
+                    }
                     if (prodModif.tipo === 'variable') {
                         delete mapaInventario[id].stock;
                     } else if (mapaInventario[id].stock === undefined) {
@@ -981,11 +992,11 @@ async function apiGet(ruta, fallbackKey) {
         console.log(`☁️ Descargando ${fileName} desde GitHub...`);
         let dataGithub = await leerDesdeGitHub(fileName);
         if (dataGithub !== null) {
-            // Si por alguna razón vino el inventario viejo o vacío, usar catálogo base de ferretería
-            if (ruta === '/api/inventario' && (dataGithub.length === 0 || JSON.stringify(dataGithub).includes('yogur') || JSON.stringify(dataGithub).includes('aire'))) {
-                console.warn("⚠️ GitHub tenía productos antiguos o vacíos. Sustituyendo con catálogo de ferretería.");
+            // Solo inicializar con catálogo base si GitHub devolvió un archivo completamente vacío
+            if (ruta === '/api/inventario' && Array.isArray(dataGithub) && dataGithub.length === 0) {
+                console.warn("⚠️ productos.json en GitHub estaba vacío. Inicializando con catálogo base de ferretería.");
                 dataGithub = CATALOGO_BASE_FERRETERIA;
-                guardarEnGitHub('productos.json', CATALOGO_BASE_FERRETERIA, 'Actualización forzada catálogo ferretería');
+                await guardarEnGitHub('productos.json', CATALOGO_BASE_FERRETERIA, 'Inicialización catálogo base ferretería');
             }
 
             // Guardar en la caché local e inventario de control
@@ -1003,9 +1014,13 @@ async function apiGet(ruta, fallbackKey) {
         }
     }
 
-    // Carga local
+    // Carga local (priorizar localStorage para no perder productos cargados localmente)
     isOfflineMode = !navigator.onLine;
     actualizarWidgetConexion();
+    const localData = JSON.parse(localStorage.getItem(fallbackKey));
+    if (localData && Array.isArray(localData) && localData.length > 0) {
+        return localData;
+    }
     if (fileName) {
         try {
             const resp = await fetch(fileName + '?v=' + Date.now(), { cache: 'no-store' });
@@ -1020,7 +1035,10 @@ async function apiGet(ruta, fallbackKey) {
             console.warn(`No se pudo cargar ${fileName} por fetch:`, e);
         }
     }
-    const localData = JSON.parse(localStorage.getItem(fallbackKey));
+    if (ruta === '/api/inventario' && typeof CATALOGO_BASE_FERRETERIA !== 'undefined') {
+        localStorage.setItem(fallbackKey, JSON.stringify(CATALOGO_BASE_FERRETERIA));
+        return CATALOGO_BASE_FERRETERIA;
+    }
     return localData || [];
 }
 

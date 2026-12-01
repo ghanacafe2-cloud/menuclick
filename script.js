@@ -79,6 +79,7 @@ async function cargarFiados() {
 }
 
 // 2. ESCUCHA DE LA PISTOLITA Y BÚSQUEDA MANUAL
+let ultimoEscaneoTimestamp = 0;
 const inputCodigo = document.getElementById('codigo');
 if (inputCodigo) {
     inputCodigo.addEventListener('input', () => {
@@ -91,72 +92,60 @@ if (inputCodigo) {
                 return;
             }
 
-            const exacto = productosDB.find(p => p.id.toUpperCase() === valor);
+            const exacto = buscarProductoEnDB(valor);
             if (exacto) {
+                ultimoEscaneo = valor;
+                ultimoEscaneoTimestamp = Date.now();
                 procesarEscaneo(valor);
                 inputCodigo.value = '';
                 ocultarSugerencias();
             } else {
                 mostrarSugerencias(valor);
             }
-        }, 100);
+        }, 140);
     });
 
-    inputCodigo.addEventListener('keypress', (e) => {
+    inputCodigo.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
+            e.preventDefault();
+            clearTimeout(timeoutEscaneo);
             const valor = inputCodigo.value.trim().toUpperCase();
+            inputCodigo.value = '';
+            ocultarSugerencias();
             if (valor !== "") {
+                // Evitar doble disparo si el timer de input acaba de procesarlo
+                if (valor === ultimoEscaneo && (Date.now() - ultimoEscaneoTimestamp) < 300) {
+                    return;
+                }
+                ultimoEscaneo = valor;
+                ultimoEscaneoTimestamp = Date.now();
                 procesarEscaneo(valor);
-                inputCodigo.value = '';
-                ocultarSugerencias();
             }
         }
     });
 }
 
-// --- CAPTURA GLOBAL PARA PISTOLITA LECTORA (Por si el foco no estaba en el buscador) ---
-let scannerBuffer = "";
-let scannerLastTime = 0;
-
+// --- CAPTURA GLOBAL PARA PISTOLITA LECTORA (Si el foco no estaba en el buscador) ---
 window.addEventListener('keydown', (e) => {
     const activeEl = document.activeElement;
+    // Si ya está enfocado el buscador principal, su propio listener maneja todo sin truncar
+    if (activeEl === inputCodigo) return;
+
+    // Ignorar si hay un modal abierto o si el usuario escribe en otro campo
+    const modalCatalogo = document.getElementById('modal-catalogo');
+    const modalAbierto = modalCatalogo && modalCatalogo.style.display === 'flex';
     const isOtherInput = activeEl && (
-        activeEl.id === 'paga-con' || 
-        activeEl.id === 'cantidad-agregar' || 
-        activeEl.id === 'filtro-catalogo' ||
-        activeEl.tagName === 'TEXTAREA'
+        activeEl.tagName === 'INPUT' ||
+        activeEl.tagName === 'TEXTAREA' ||
+        activeEl.tagName === 'SELECT'
     );
-    if (isOtherInput) return;
+    if (isOtherInput || modalAbierto) return;
 
-    const now = Date.now();
-    const diff = now - scannerLastTime;
-    scannerLastTime = now;
-
-    if (e.key === 'Enter') {
-        if (scannerBuffer.length >= 3) {
-            e.preventDefault();
-            const barcode = scannerBuffer.trim().toUpperCase();
-            scannerBuffer = "";
-            if (inputCodigo) inputCodigo.value = '';
-            ocultarSugerencias();
-            procesarEscaneo(barcode);
-            return;
-        }
-        scannerBuffer = "";
-        return;
-    }
-
-    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        if (diff > 90) {
-            scannerBuffer = e.key;
-        } else {
-            scannerBuffer += e.key;
-        }
-
-        // Si no está enfocado el input, enfocarlo suavemente
-        if (activeEl !== inputCodigo && inputCodigo) {
-            inputCodigo.focus();
-        }
+    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && inputCodigo) {
+        e.preventDefault();
+        inputCodigo.focus();
+        inputCodigo.value += e.key;
+        inputCodigo.dispatchEvent(new Event('input', { bubbles: true }));
     }
 });
 
@@ -169,15 +158,39 @@ document.addEventListener('click', (e) => {
     }
 });
 
+// Búsqueda segura por código o nombre (con recarga automática desde localStorage si cambió en otra pestaña)
+function buscarProductoEnDB(codigo) {
+    const codigoLimpio = String(codigo || '').trim().toUpperCase();
+    if (!codigoLimpio) return null;
+
+    let encontrado = productosDB.find(p =>
+        String(p.id || '').trim().toUpperCase() === codigoLimpio ||
+        String(p.nombre || '').trim().toUpperCase() === codigoLimpio
+    );
+
+    if (!encontrado) {
+        try {
+            const localFresh = JSON.parse(localStorage.getItem('inventario'));
+            if (Array.isArray(localFresh) && localFresh.length > 0) {
+                productosDB = localFresh;
+                encontrado = productosDB.find(p =>
+                    String(p.id || '').trim().toUpperCase() === codigoLimpio ||
+                    String(p.nombre || '').trim().toUpperCase() === codigoLimpio
+                );
+            }
+        } catch (e) {
+            console.warn("Error leyendo inventario actualizado de localStorage:", e);
+        }
+    }
+    return encontrado || null;
+}
+
 // 3. LÓGICA DE ESCANEO
 function procesarEscaneo(codigo) {
     const cantInput = document.getElementById('cantidad-agregar');
     const cantidadAAgregar = cantInput ? (parseInt(cantInput.value) || 1) : 1;
 
-    const producto = productosDB.find(p =>
-        p.id.toUpperCase() === codigo.toUpperCase() ||
-        p.nombre.toUpperCase() === codigo.toUpperCase()
-    );
+    const producto = buscarProductoEnDB(codigo);
 
     if (producto) {
         // Validar Stock
@@ -692,4 +705,32 @@ inicializarMostrador();
 window.addEventListener('db_sincronizada', async () => {
     console.log("🔔 Sincronización offline completada. Recargando mostrador...");
     await inicializarMostrador();
+});
+
+// Sincronización instantánea entre pestañas (si cargás un producto en Admin con la Caja abierta)
+window.addEventListener('storage', (e) => {
+    if (e.key === 'inventario' && e.newValue) {
+        try {
+            const actualizado = JSON.parse(e.newValue);
+            if (Array.isArray(actualizado) && actualizado.length > 0) {
+                productosDB = actualizado;
+                console.log(`🔄 Inventario actualizado al instante desde otra pestaña (${productosDB.length} productos).`);
+            }
+        } catch (err) {
+            console.warn("Error sincronizando inventario entre pestañas:", err);
+        }
+    }
+});
+
+// Al volver a la pestaña de la Caja, refrescar inventario en memoria
+document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'visible') {
+        try {
+            const localFresh = JSON.parse(localStorage.getItem('inventario'));
+            if (Array.isArray(localFresh) && localFresh.length > 0) {
+                productosDB = localFresh;
+            }
+        } catch (e) {}
+        await cargarInventario();
+    }
 });

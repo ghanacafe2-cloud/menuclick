@@ -1348,6 +1348,7 @@ async function guardarNuevoPlato() {
     };
 
     inventario.push(nuevo);
+    localStorage.setItem('inventario', JSON.stringify(inventario));
     await apiPost('/api/inventario', inventario, 'inventario');
 
     cerrarModalNuevoPlato();
@@ -1356,36 +1357,39 @@ async function guardarNuevoPlato() {
     showToast(`✅ Producto "${nom}" agregado (${finalId}).`, 'ok', 3500);
 }
 
-// Pistolita en el panel Admin para cargar nuevo producto rápidamente
-let adminScannerBuffer = "";
-let adminScannerLastTime = 0;
+// Pistolita en el panel Admin para cargar nuevo producto rápidamente (sin truncar ni pisar otros campos)
+const inputNuevoCodigoAdmin = document.getElementById('nuevo-plato-codigo');
+if (inputNuevoCodigoAdmin) {
+    inputNuevoCodigoAdmin.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            inputNuevoCodigoAdmin.value = inputNuevoCodigoAdmin.value.trim().toUpperCase();
+            if (inputNuevoCodigoAdmin.value) {
+                beepSuccess();
+                document.getElementById('nuevo-plato-nombre')?.focus();
+            }
+        }
+    });
+}
+
 window.addEventListener('keydown', (e) => {
     const f = document.getElementById('form-nuevo-plato');
     if (!f || f.style.display === 'none') return;
 
-    const now = Date.now();
-    const diff = now - adminScannerLastTime;
-    adminScannerLastTime = now;
+    const activeEl = document.activeElement;
+    const isInput = activeEl && (
+        activeEl.tagName === 'INPUT' ||
+        activeEl.tagName === 'TEXTAREA' ||
+        activeEl.tagName === 'SELECT'
+    );
+    // Si el usuario ya está escribiendo en algún campo (código, nombre, precio, etc.), no interceptar
+    if (isInput) return;
 
-    if (e.key === 'Enter') {
-        if (adminScannerBuffer.length >= 3) {
-            e.preventDefault();
-            const inputCod = document.getElementById('nuevo-plato-codigo');
-            if (inputCod) {
-                inputCod.value = adminScannerBuffer.trim().toUpperCase();
-                beepSuccess();
-                document.getElementById('nuevo-plato-nombre')?.focus();
-            }
-            adminScannerBuffer = "";
-            return;
-        }
-        adminScannerBuffer = "";
-        return;
-    }
-
-    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        if (diff > 80) adminScannerBuffer = e.key;
-        else adminScannerBuffer += e.key;
+    const inputCod = document.getElementById('nuevo-plato-codigo');
+    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && inputCod) {
+        e.preventDefault();
+        inputCod.focus();
+        inputCod.value += e.key;
     }
 });
 
